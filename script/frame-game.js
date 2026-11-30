@@ -34,6 +34,16 @@ const animeRounds = [
         title:"Death Note",
         aliases:["Death Note"],
         images:["frame/dn1.png", "frame/dn2.png", "frame/dn3.png"]
+    },
+    {
+        title:"Bleyblade Burst",
+        aliases:["Bleyblade"],
+        images:["frame/bb1.png", "frame/bb2.png", "frame/bb3.png"]
+    },
+    {
+        title:"B-daman",
+        aliases:["B-daman"],
+        images:["frame/bd1.png", "frame/bd2.png", "bd3.png"]
     }
 ];
 
@@ -61,6 +71,19 @@ let gameActive = false;
 let roundQueue = [];
 let previousTitle = "";
 const solvedTitles = new Set();
+let successClip = null;
+
+function playSuccessSound() {
+    if (successClip) {
+        successClip.pause();
+        successClip.currentTime = 0;
+    } else {
+        successClip = new Audio(new URL("audio/acerto.mp3", assetRoot).href);
+    }
+    successClip.play().catch((error) => {
+        console.error("Não foi possível reproduzir o som de acerto:", error);
+    });
+}
 
 function normalizeAnswer(value) {
     return value
@@ -142,6 +165,7 @@ function finishRound(isCorrect) {
         score += points;
         streak++;
         solvedTitles.add(currentRound.title);
+        playSuccessSound();
         feedback.textContent = `Acertou! É ${currentRound.title}. +${points} pontos.`;
     } else {
         streak = 0;

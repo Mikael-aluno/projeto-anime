@@ -51,7 +51,7 @@
 
     <!-- Main Container -->
     <main class="flex-grow flex flex-col items-center justify-start gap-4 px-3 py-4 sm:px-4 md:justify-center md:p-6">
-        <section class="w-full max-w-4xl bg-slate-900/80 border border-indigo-800/40 rounded-2xl p-3 sm:p-4 md:p-5 shadow-xl relative z-10">
+        <section id="fotoModePanel" class="w-full max-w-4xl bg-slate-900/80 border border-indigo-800/40 rounded-2xl p-3 sm:p-4 md:p-5 shadow-xl relative z-10">
             <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
                 <h2 class="text-sm uppercase tracking-wider text-purple-300 font-bold">Modo de jogo</h2>
                 <div class="flex flex-wrap gap-2">
@@ -163,6 +163,20 @@
             </div>
 
         </div>
+
+        <section id="fotoVictoryScreen" class="hidden w-full max-w-3xl rounded-3xl border border-indigo-800/40 bg-slate-900/80 p-8 text-center shadow-2xl" role="status" aria-live="polite">
+            <div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full border border-yellow-300/40 bg-yellow-400/10 text-4xl text-yellow-300">
+                <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+            </div>
+            <p class="text-sm font-bold uppercase tracking-[0.3em] text-cyan-300">Desafio concluído</p>
+            <h2 class="mt-3 text-3xl font-black text-white sm:text-4xl">Você venceu!</h2>
+            <p class="mt-3 text-indigo-200">Você concluiu todos os personagens.</p>
+            <p class="mt-6 text-lg text-indigo-200">Pontuação final</p>
+            <p id="fotoVictoryScore" class="mt-1 text-4xl font-black text-yellow-400">0</p>
+            <button id="fotoPlayAgain" type="button" class="mt-8 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 px-8 py-3 font-bold text-white transition hover:from-cyan-500 hover:to-blue-500">
+                Jogar novamente <i class="fa-solid fa-rotate-right ml-2"></i>
+            </button>
+        </section>
     </main>
 
     <!-- Footer -->
@@ -249,6 +263,20 @@
         let tournamentPlayers = [];
         let currentPlayerIndex = 0;
         let tournamentStarted = false;
+        let visitedCharacters = new Set();
+        let successClip = null;
+
+        function playSuccessSound() {
+            if (successClip) {
+                successClip.pause();
+                successClip.currentTime = 0;
+            } else {
+                successClip = new Audio(new URL("audio/acerto.mp3", assetRoot).href);
+            }
+            successClip.play().catch((error) => {
+                console.error("Não foi possível reproduzir o som de acerto:", error);
+            });
+        }
 
         // Initialize game
         function initGame() {
@@ -256,17 +284,22 @@
             currentIdx = 0;
             score = 0;
             streak = 0;
+            visitedCharacters = new Set();
+            document.getElementById('fotoVictoryScreen').classList.add('hidden');
+            document.getElementById('fotoModePanel').classList.remove('hidden');
+            document.getElementById('gameCard').classList.remove('hidden');
             updateScoreBoard();
             loadCharacter();
         }
 
         function loadCharacter() {
             if (currentIdx >= shuffledCharacters.length) {
-                shuffledCharacters = [...characters].sort(() => Math.random() - 0.5);
-                currentIdx = 0;
+                showVictory();
+                return;
             }
 
             const char = shuffledCharacters[currentIdx];
+            visitedCharacters.add(char.name);
             gameActive = true;
             attemptsLeft = 4;
             currentBlur = 24; // High blur initially
@@ -435,6 +468,7 @@
             if (isCorrect) {
                 // Correct guess!
                 gameActive = false;
+                playSuccessSound();
                 if (gameMode === 'tournament' && tournamentStarted) {
                     const player = tournamentPlayers[currentPlayerIndex];
                     player.score += attemptsLeft * 25 + 50;
@@ -620,6 +654,20 @@
             }, 200);
         }
 
+        function showVictory() {
+            gameActive = false;
+            document.getElementById('gameCard').classList.add('hidden');
+            document.getElementById('fotoModePanel').classList.add('hidden');
+            document.getElementById('tournamentActivePanel').classList.add('hidden');
+
+            let finalScore = score;
+            if (gameMode === 'tournament' && tournamentStarted) {
+                finalScore = tournamentPlayers.reduce((highest, player) => Math.max(highest, player.score), 0);
+            }
+            document.getElementById('fotoVictoryScore').textContent = finalScore;
+            document.getElementById('fotoVictoryScreen').classList.remove('hidden');
+        }
+
         function toggleModal(modalId) {
             const m = document.getElementById(modalId);
             if (m.classList.contains('hidden')) {
@@ -633,6 +681,13 @@
         window.onload = function() {
             initGame();
         };
+
+        document.getElementById('fotoPlayAgain').addEventListener('click', () => {
+            gameMode = 'solo';
+            tournamentStarted = false;
+            setGameMode('solo');
+            initGame();
+        });
     </script>
 
 

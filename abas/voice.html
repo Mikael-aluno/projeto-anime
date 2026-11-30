@@ -30,7 +30,7 @@
     </header>
 
     <main class="w-full max-w-3xl mx-auto px-3 py-6 sm:px-4 sm:py-8">
-        <section class="bg-slate-900/80 border border-indigo-800/40 rounded-3xl p-4 sm:p-6 md:p-8 shadow-2xl">
+        <section id="voiceGameContent" class="bg-slate-900/80 border border-indigo-800/40 rounded-3xl p-4 sm:p-6 md:p-8 shadow-2xl">
             <div class="flex flex-col items-center text-center">
                 <button id="voiceHintBtn" type="button" class="w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full bg-gradient-to-br from-cyan-500 via-blue-600 to-purple-700 shadow-[0_0_35px_rgba(34,211,238,.45)] text-white text-3xl sm:text-4xl transition hover:scale-105 active:scale-95" title="Ouvir pista">
                     <i class="fa-solid fa-volume-high"></i>
@@ -67,6 +67,20 @@
 
             <button id="nextVoiceRound" type="button" class="hidden w-full mt-5 bg-gradient-to-r from-pink-600 to-purple-600 text-white font-bold py-3 rounded-xl">
                 Próxima personagem <i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
+        </section>
+
+        <section id="voiceVictoryScreen" class="hidden rounded-3xl border border-indigo-800/40 bg-slate-900/80 p-8 shadow-2xl text-center" role="status" aria-live="polite">
+            <div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full border border-yellow-300/40 bg-yellow-400/10 text-4xl text-yellow-300">
+                <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+            </div>
+            <p class="text-sm font-bold uppercase tracking-[0.3em] text-cyan-300">Desafio concluído</p>
+            <h2 class="mt-3 text-3xl font-black text-white sm:text-4xl">Você venceu!</h2>
+            <p class="mt-3 text-indigo-200">Você concluiu todas as personagens.</p>
+            <p class="mt-6 text-lg text-indigo-200">Pontuação final</p>
+            <p id="voiceVictoryScore" class="mt-1 text-4xl font-black text-yellow-400">0</p>
+            <button id="voicePlayAgain" type="button" class="mt-8 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 px-8 py-3 font-bold text-white transition hover:from-cyan-500 hover:to-blue-500">
+                Jogar novamente <i class="fa-solid fa-rotate-right ml-2"></i>
             </button>
         </section>
     </main>
@@ -292,6 +306,22 @@
         const voiceGuessForm = document.getElementById("voiceGuessForm");
         const canUseVoiceInput = Boolean(SpeechRecognition) && window.isSecureContext !== false;
         const assetRoot = new URL("../", document.baseURI);
+        let characterClip = null;
+        let successClip = null;
+
+        function stopAudioClip(clip) {
+            if (!clip) return;
+            clip.pause();
+            clip.currentTime = 0;
+        }
+
+        function stopVoiceClips() {
+            stopAudioClip(characterClip);
+            stopAudioClip(successClip);
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
 
         function normalize(value) {
             return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -307,24 +337,37 @@
         }
 
         function startGame() {
+            stopVoiceClips();
             shuffledCharacters = shuffleCharacters(voiceCharacters);
             score = 0;
             streak = 0;
             updateScore();
+            document.getElementById("voiceVictoryScreen").classList.add("hidden");
+            document.getElementById("voiceGameContent").classList.remove("hidden");
             loadRound();
         }
 
+        function showVictory() {
+            stopVoiceClips();
+            currentCharacter = null;
+            active = false;
+            guessInput.value = "";
+            guessInput.disabled = true;
+            hintBtn.disabled = true;
+            nextRoundBtn.classList.add("hidden");
+            feedback.classList.add("hidden");
+            document.getElementById("voiceGameContent").classList.add("hidden");
+            document.getElementById("voiceVictoryScore").textContent = score;
+            document.getElementById("voiceVictoryScreen").classList.remove("hidden");
+        }
+
         function loadRound() {
+            stopVoiceClips();
             nextRoundBtn.classList.add("hidden");
             feedback.classList.add("hidden");
 
             if (shuffledCharacters.length === 0) {
-                currentCharacter = null;
-                active = false;
-                guessInput.value = "";
-                guessInput.disabled = true;
-                hintBtn.disabled = true;
-                statusText.textContent = "Parabéns! Você acertou todos os personagens.";
+                showVictory();
                 return;
             }
 
@@ -356,14 +399,15 @@
 
         hintBtn.addEventListener("click", () => {
             if (!active) return;
+            stopVoiceClips();
             const character = currentCharacter;
             if (character.audio) {
-                const voiceClip = new Audio(new URL(character.audio, assetRoot).href);
-                voiceClip.play().catch(() => {
+                characterClip = new Audio(new URL(character.audio, assetRoot).href);
+                characterClip.play().catch(() => {
                     statusText.textContent = "Não foi possível reproduzir o áudio. Clique novamente.";
                 });
                 statusText.textContent = "Ouvindo o áudio...";
-                voiceClip.onended = () => statusText.textContent = "Faça seu palpite.";
+                characterClip.onended = () => statusText.textContent = "Faça seu palpite.";
             } else {
                 speak(`Dica: ${character.clue}`);
             }
@@ -381,6 +425,7 @@
 
             if (correct) {
                 active = false;
+                stopVoiceClips();
                 guessInput.disabled = true;
                 score += attempts * 100;
                 streak++;
@@ -388,10 +433,10 @@
                 feedback.className = "mt-4 p-3 rounded-xl text-center text-sm font-medium border bg-emerald-950/80 border-emerald-700 text-emerald-300";
                 feedback.textContent = "Acertou! Você reconheceu o personagem.";
                 feedback.classList.remove("hidden");
-                const somAcerto = new Audio(new URL("audio/acerto.mp3", assetRoot).href);
-somAcerto.play().catch((error) => {
-    console.error("Não foi possível reproduzir o som de acerto:", error);
-});
+                successClip = new Audio(new URL("audio/acerto.mp3", assetRoot).href);
+                successClip.play().catch((error) => {
+                    console.error("Não foi possível reproduzir o som de acerto:", error);
+                });
                 nextRoundBtn.classList.remove("hidden");
             } else {
                 attempts--;
@@ -399,7 +444,6 @@ somAcerto.play().catch((error) => {
                 if (attempts <= 0) {
                     active = false;
                     streak = 0;
-                    shuffledCharacters.push(character);
                     guessInput.disabled = true;
                     updateScore();
                     feedback.className = "mt-4 p-3 rounded-xl text-center text-sm font-medium border bg-rose-950/80 border-rose-700 text-rose-300";
@@ -420,6 +464,8 @@ somAcerto.play().catch((error) => {
         nextRoundBtn.addEventListener("click", () => {
             loadRound();
         });
+
+        document.getElementById("voicePlayAgain").addEventListener("click", startGame);
 
         function updateScore() {
             document.getElementById("voiceScore").textContent = score;
