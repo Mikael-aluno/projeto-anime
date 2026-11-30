@@ -46,6 +46,10 @@ const animeGuess = document.getElementById("animeGuess");
 const submitGuess = document.getElementById("submitGuess");
 const feedback = document.getElementById("feedback");
 const nextRoundButton = document.getElementById("nextRound");
+const gameContent = document.getElementById("gameContent");
+const victoryScreen = document.getElementById("victoryScreen");
+const victoryScore = document.getElementById("victoryScore");
+const playAgainButton = document.getElementById("playAgain");
 const frameDots = Array.from(document.querySelectorAll(".frame-dot"));
 const assetRoot = new URL("../", document.baseURI);
 
@@ -56,6 +60,7 @@ let currentRound = null;
 let gameActive = false;
 let roundQueue = [];
 let previousTitle = "";
+const solvedTitles = new Set();
 
 function normalizeAnswer(value) {
     return value
@@ -103,7 +108,8 @@ function setFrame(index) {
 }
 
 function setRoundQueue() {
-    roundQueue = shuffle(animeRounds);
+    const unsolvedRounds = animeRounds.filter((anime) => !solvedTitles.has(anime.title));
+    roundQueue = shuffle(unsolvedRounds);
     if (roundQueue.length > 1 && roundQueue[0].title === previousTitle) {
         [roundQueue[0], roundQueue[1]] = [roundQueue[1], roundQueue[0]];
     }
@@ -130,12 +136,12 @@ function finishRound(isCorrect) {
     gameActive = false;
     animeGuess.disabled = true;
     submitGuess.disabled = true;
-    nextRoundButton.classList.remove("hidden");
 
     if (isCorrect) {
         const points = [300, 200, 100][currentFrame];
         score += points;
         streak++;
+        solvedTitles.add(currentRound.title);
         feedback.textContent = `Acertou! É ${currentRound.title}. +${points} pontos.`;
     } else {
         streak = 0;
@@ -144,6 +150,15 @@ function finishRound(isCorrect) {
 
     scoreValue.textContent = score;
     streakValue.textContent = streak;
+
+    if (solvedTitles.size === animeRounds.length) {
+        gameContent.classList.add("hidden");
+        victoryScreen.classList.remove("hidden");
+        victoryScore.textContent = score;
+        return;
+    }
+
+    nextRoundButton.classList.remove("hidden");
 }
 
 guessForm.addEventListener("submit", (event) => {
@@ -185,6 +200,20 @@ frameImage.addEventListener("error", () => {
 });
 
 nextRoundButton.addEventListener("click", startNextRound);
+playAgainButton.addEventListener("click", () => {
+    score = 0;
+    streak = 0;
+    currentFrame = 0;
+    currentRound = null;
+    previousTitle = "";
+    roundQueue = [];
+    solvedTitles.clear();
+    scoreValue.textContent = score;
+    streakValue.textContent = streak;
+    victoryScreen.classList.add("hidden");
+    gameContent.classList.remove("hidden");
+    startNextRound();
+});
 
 try {
     validateAnimeRounds();
