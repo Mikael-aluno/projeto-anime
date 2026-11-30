@@ -29,6 +29,11 @@ const animeRounds = [
         title: "One Piece",
         aliases: ["One Piece"],
         images: ["frame/op1.png", "frame/op2.png", "frame/op3.png"]
+    },
+    {
+        title:"Death Note",
+        aliases:["Death Note"],
+        images:["frame/dn1.png", "frame/dn2.png", "frame/dn3.png"]
     }
 ];
 
