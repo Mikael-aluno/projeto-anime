@@ -43,7 +43,12 @@ const animeRounds = [
     {
         title:"B-daman",
         aliases:["B-daman"],
-        images:["frame/bd1.png", "frame/bd2.png", "bd3.png"]
+        images:["frame/bd1.png", "frame/bd2.png", "frame/bd3.png"]
+    },
+    {
+        title:"Mecard",
+        aliases:["Mecard"],
+        images:["frame/mc1.png", "frame/mc2.png", "frame/mc3.png"]
     }
 ];
 
