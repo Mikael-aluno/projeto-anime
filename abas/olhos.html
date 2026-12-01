@@ -17,6 +17,12 @@
             <h1 class="font-arcade text-lg leading-tight sm:text-xl md:text-2xl font-black text-white">Quem é o personagem?</h1>
         </div>
         <nav class="flex flex-wrap gap-2" aria-label="Outros modos de jogo">
+            <a href="foto.html" class="w-fit shrink-0 bg-indigo-950 hover:bg-indigo-900 text-indigo-100 px-4 py-2 rounded-xl border border-indigo-700/50 text-sm transition">
+                <i class="fa-solid fa-eye mr-2" aria-hidden="true"></i>Modo Imagem
+            </a>
+            <a href="frame.html" class="w-fit shrink-0 bg-indigo-950 hover:bg-indigo-900 text-indigo-100 px-4 py-2 rounded-xl border border-indigo-700/50 text-sm transition">
+                <i class="fa-solid fa-film mr-2" aria-hidden="true"></i>Quiz Frame
+            </a>
             <a href="voice.html" class="w-fit shrink-0 bg-indigo-950 hover:bg-indigo-900 text-indigo-100 px-4 py-2 rounded-xl border border-indigo-700/50 text-sm transition">
                 <i class="fa-solid fa-volume-high mr-2" aria-hidden="true"></i>Modo Voz
             </a>
@@ -206,7 +212,31 @@
                 aliases:["Muzan", "muzan"],
                 anime:"Demon Slayer",
                 image:"olhos/muzan.jpg"
-            }
+            },
+            {
+                name:"Akaza",
+                aliases:["akaz'a", "Akaza"],
+                anime:"Demon Slayer",
+                image:"olhos/akaza.jpg",
+            },
+        {
+            name:"Douma",
+            aliases:["Douma", "douma"],
+            anime:"Demon Slayer",
+            image:"olhos/douma.jpg"
+        },
+        {
+            name:"Satella",
+            aliases:["satella", "Satella"],
+            anime:"Re Zero",
+            image:"olhos/satella.jpg"
+        },
+        {
+            name:"Endou",
+            aliases:["Endou", "endou"],
+            anime:"Inazuma Eleven",
+            image:"olhos/endou.jpg"
+        }
         ];
         const assetRoot = new URL("../", document.baseURI);
         let shuffledCharacters = [];
