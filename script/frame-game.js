@@ -49,6 +49,16 @@ const animeRounds = [
         title:"Mecard",
         aliases:["Mecard"],
         images:["frame/mc1.png", "frame/mc2.png", "frame/mc3.png"]
+    },
+    {
+        title:"Bakugan",
+        aliases:["Bakugan"],
+        images:["frame/bk1.png", "frame/bk2.png", "frame/bk3.png"]
+    },
+    {
+        title:"Attack on Titan",
+        aliases:["Attack on titan"],
+        images:["frame/at1.png", "frame/at2.png", "frame/at3.png"]
     }
 ];
 
