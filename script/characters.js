@@ -177,7 +177,7 @@ const characters = [
     },
     {
         name:"Yūki Rito",
-        aliases:["yuuki rito", "Yuuki rito", "yukki Rito", "Yuuki Rito"],
+        aliases:["yuuki rito", "Yuuki rito", "yukki Rito", "Yuuki Rito", "rito", "Rito"],
         anime:"To Love-Ru",
         image:"img/Rito.webp",
         realImage:"img/Rito.webp",
