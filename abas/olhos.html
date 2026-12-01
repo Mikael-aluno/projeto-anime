@@ -90,6 +90,14 @@
         Otaku Expert Unemployed &bull; Acerte o personagem pelos olhos!
     </footer>
 
+    <div class="audio-player w-full px-3 pb-4 text-center text-xs">
+        <audio id="musica1">
+            <source src="../audio/sumire0505-ethereal-dreamscape-340433.mp3" type="audio/mpeg">
+        </audio>
+        <button id="botaoAudio1" class="audio-button" type="button">musica calma</button>
+        <p>autor da musica:sumire0505</p>
+    </div>
+
     <div id="eyesRulesModal" class="fixed inset-0 overflow-y-auto bg-black/80 backdrop-blur-md z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 hidden">
         <div class="my-auto bg-slate-900 border border-indigo-700/60 rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl relative">
             <button type="button" id="closeRulesButton" class="absolute top-4 right-4 text-indigo-400 hover:text-white" aria-label="Fechar regras">
@@ -192,6 +200,12 @@
                 aliases:["kokushibo", "Kokushibo"],
                 anime:"Demon Slayer",
                 image:"olhos/kokushibo.jpeg"
+            },
+            {
+                name:"Muzan",
+                aliases:["Muzan", "muzan"],
+                anime:"Demon Slayer",
+                image:"olhos/muzan.jpg"
             }
         ];
         const assetRoot = new URL("../", document.baseURI);
@@ -210,6 +224,17 @@
         const feedback = document.getElementById("eyesFeedback");
         const nextRoundBtn = document.getElementById("nextEyesRound");
         const guessForm = document.getElementById("eyesGuessForm");
+        const botaoAudio1 = document.getElementById("botaoAudio1");
+        const musica1 = document.getElementById("musica1");
+
+        if (botaoAudio1 && musica1) {
+            botaoAudio1.addEventListener("click", () => {
+                musica1.currentTime = 0;
+                musica1.play().catch((error) => {
+                    console.error("Erro ao reproduzir música:", error);
+                });
+            });
+        }
 
         function normalize(value) {
             return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase();
