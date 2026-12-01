@@ -82,6 +82,17 @@ const victoryScore = document.getElementById("victoryScore");
 const playAgainButton = document.getElementById("playAgain");
 const frameDots = Array.from(document.querySelectorAll(".frame-dot"));
 const assetRoot = new URL("../", document.baseURI);
+const botaoAudio1 = document.getElementById("botaoAudio1");
+const musica1 = document.getElementById("musica1");
+
+if (botaoAudio1 && musica1) {
+    botaoAudio1.addEventListener("click", () => {
+        musica1.currentTime = 0;
+        musica1.play().catch((error) => {
+            console.error("Erro ao reproduzir música:", error);
+        });
+    });
+}
 
 let score = 0;
 let streak = 0;
