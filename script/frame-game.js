@@ -59,6 +59,11 @@ const animeRounds = [
         title:"Attack on Titan",
         aliases:["Attack on titan"],
         images:["frame/at1.png", "frame/at2.png", "frame/at3.png"]
+    },
+    {
+        title:"Inazuma eleven",
+        aliases:["Super onze"],
+        images:["frame/so1.png", "frame/so2.png", "frame/so3.png"]
     }
 ];
 
@@ -87,6 +92,7 @@ let roundQueue = [];
 let previousTitle = "";
 const solvedTitles = new Set();
 let successClip = null;
+let errorClip = null;
 
 function playSuccessSound() {
     if (successClip) {
@@ -97,6 +103,18 @@ function playSuccessSound() {
     }
     successClip.play().catch((error) => {
         console.error("Não foi possível reproduzir o som de acerto:", error);
+    });
+}
+
+function playErrorSound() {
+    if (errorClip) {
+        errorClip.pause();
+        errorClip.currentTime = 0;
+    } else {
+        errorClip = new Audio(new URL("audio/burro.mp3", assetRoot).href);
+    }
+    errorClip.play().catch((error) => {
+        console.error("Não foi possível reproduzir o som de erro:", error);
     });
 }
 
@@ -218,6 +236,7 @@ guessForm.addEventListener("submit", (event) => {
         return;
     }
 
+    playErrorSound();
     if (currentFrame < 2) {
         setFrame(currentFrame + 1);
         animeGuess.value = "";

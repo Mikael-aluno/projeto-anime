@@ -265,6 +265,7 @@
         let tournamentStarted = false;
         let visitedCharacters = new Set();
         let successClip = null;
+        let errorClip = null;
 
         function playSuccessSound() {
             if (successClip) {
@@ -275,6 +276,18 @@
             }
             successClip.play().catch((error) => {
                 console.error("Não foi possível reproduzir o som de acerto:", error);
+            });
+        }
+
+        function playErrorSound() {
+            if (errorClip) {
+                errorClip.pause();
+                errorClip.currentTime = 0;
+            } else {
+                errorClip = new Audio(new URL("audio/burro.mp3", assetRoot).href);
+            }
+            errorClip.play().catch((error) => {
+                console.error("Não foi possível reproduzir o som de erro:", error);
             });
         }
 
@@ -486,6 +499,7 @@
                 showModal(true, char);
             } else {
                 // Incorrect guess
+                playErrorSound();
                 attemptsLeft--;
                 currentBlur = Math.max(0, currentBlur - 6); // Reduce blur by 6px per error
                 
