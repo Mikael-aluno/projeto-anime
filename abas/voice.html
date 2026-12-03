@@ -112,6 +112,8 @@
         </div>
     </div>
 
+    <script src="../script/profile.js"></script>
+    <script src="../script/achievements.js"></script>
     <script>
         const voiceCharacters = [
             {
@@ -312,6 +314,7 @@
         let streak = 0;
         let attempts = 3;
         let active = true;
+        let perfectRun = true;
 
         const hintBtn = document.getElementById("voiceHintBtn");
         const statusText = document.getElementById("statusText");
@@ -372,6 +375,7 @@
             shuffledCharacters = shuffleCharacters(voiceCharacters);
             score = 0;
             streak = 0;
+            perfectRun = true;
             updateScore();
             document.getElementById("voiceVictoryScreen").classList.add("hidden");
             document.getElementById("voiceGameContent").classList.remove("hidden");
@@ -380,6 +384,7 @@
 
         function showVictory() {
             stopVoiceClips();
+            GameAchievements.recordCompleted("voice", score, perfectRun);
             currentCharacter = null;
             active = false;
             guessInput.value = "";
@@ -461,6 +466,7 @@
                 score += attempts * 100;
                 streak++;
                 updateScore();
+                GameAchievements.recordCorrect("voice", streak, score, false, attempts === 3);
                 feedback.className = "mt-4 p-3 rounded-xl text-center text-sm font-medium border bg-emerald-950/80 border-emerald-700 text-emerald-300";
                 feedback.textContent = "Acertou! Você reconheceu o personagem.";
                 feedback.classList.remove("hidden");
@@ -472,6 +478,7 @@
             } else {
                 stopVoiceClips();
                 attempts--;
+                perfectRun = false;
                 document.getElementById("voiceAttempts").textContent = attempts;
                 if (attempts <= 0) {
                     active = false;

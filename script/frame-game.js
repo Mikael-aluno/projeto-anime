@@ -101,6 +101,7 @@ let currentRound = null;
 let gameActive = false;
 let roundQueue = [];
 let previousTitle = "";
+let mistakeFreeRun = true;
 const solvedTitles = new Set();
 let successClip = null;
 let errorClip = null;
@@ -208,11 +209,13 @@ function finishRound(isCorrect) {
         const points = [300, 200, 100][currentFrame];
         score += points;
         streak++;
+        GameAchievements.recordCorrect("frame", streak, score, false, currentFrame === 0);
         solvedTitles.add(currentRound.title);
         playSuccessSound();
         feedback.textContent = `Acertou! É ${currentRound.title}. +${points} pontos.`;
     } else {
         streak = 0;
+        mistakeFreeRun = false;
         feedback.textContent = `As tentativas acabaram. O anime era ${currentRound.title}.`;
     }
 
@@ -220,6 +223,7 @@ function finishRound(isCorrect) {
     streakValue.textContent = streak;
 
     if (solvedTitles.size === animeRounds.length) {
+        GameAchievements.recordCompleted("frame", score, mistakeFreeRun);
         gameContent.classList.add("hidden");
         victoryScreen.classList.remove("hidden");
         victoryScore.textContent = score;
@@ -248,6 +252,7 @@ guessForm.addEventListener("submit", (event) => {
     }
 
     playErrorSound();
+    mistakeFreeRun = false;
     if (currentFrame < 2) {
         setFrame(currentFrame + 1);
         animeGuess.value = "";
@@ -275,6 +280,7 @@ playAgainButton.addEventListener("click", () => {
     currentFrame = 0;
     currentRound = null;
     previousTitle = "";
+    mistakeFreeRun = true;
     roundQueue = [];
     solvedTitles.clear();
     scoreValue.textContent = score;

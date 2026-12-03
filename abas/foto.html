@@ -65,11 +65,15 @@
             </div>
 
             <div id="tournamentSetup" class="hidden mt-4 border-t border-indigo-800/50 pt-4">
-                <p class="text-sm text-indigo-200 mb-3">Adicione os participantes. Cada pessoa joga uma rodada; depois, a vez passa para a próxima.</p>
+                <p class="text-sm text-indigo-200 mb-3">Adicione pelo menos 2 perfis deste dispositivo. Cada participante precisa confirmar o nick e a senha; a vez passa entre os perfis autenticados.</p>
                 <form id="participantForm" onsubmit="addTournamentPlayer(event)" class="flex flex-col sm:flex-row gap-2">
-                    <input id="participantInput" type="text" maxlength="40" autocomplete="off" placeholder="Nome do participante" class="w-full min-w-0 flex-1 bg-slate-950/80 border border-indigo-800/60 focus:border-pink-500 rounded-lg px-3 py-2.5 text-white placeholder-indigo-400/50 text-sm outline-none">
-                    <button type="submit" class="w-full sm:w-auto bg-indigo-700 hover:bg-indigo-600 text-white px-4 py-2.5 rounded-lg text-sm font-semibold">Adicionar pessoa</button>
+                    <label class="sr-only" for="participantInput">Nick do participante</label>
+                    <input id="participantInput" type="text" minlength="3" maxlength="20" autocomplete="username" required placeholder="Nick" class="w-full min-w-0 flex-1 bg-slate-950/80 border border-indigo-800/60 focus:border-pink-500 rounded-lg px-3 py-2.5 text-white placeholder-indigo-400/50 text-sm outline-none">
+                    <label class="sr-only" for="participantPassword">Senha do participante</label>
+                    <input id="participantPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="Senha" class="w-full min-w-0 flex-1 bg-slate-950/80 border border-indigo-800/60 focus:border-pink-500 rounded-lg px-3 py-2.5 text-white placeholder-indigo-400/50 text-sm outline-none">
+                    <button id="addTournamentPlayerBtn" type="submit" class="w-full sm:w-auto bg-indigo-700 hover:bg-indigo-600 text-white px-4 py-2.5 rounded-lg text-sm font-semibold">Autenticar</button>
                 </form>
+                <p id="tournamentAuthMessage" class="mt-2 min-h-5 text-sm text-indigo-300" role="status" aria-live="polite"></p>
                 <ul id="participantList" class="flex flex-wrap gap-2 mt-3 min-w-0"></ul>
                 <button id="startTournamentBtn" type="button" onclick="startTournament()" disabled class="w-full sm:w-auto mt-4 bg-gradient-to-r from-pink-600 to-purple-600 disabled:opacity-40 disabled:cursor-not-allowed text-white px-5 py-2.5 rounded-lg text-sm font-bold transition">
                     Iniciar torneio (adicione pelo menos 2 pessoas)
@@ -235,6 +239,8 @@
     </div>
 
     <script src="../script/characters.js"></script>
+    <script src="../script/profile.js"></script>
+    <script src="../script/achievements.js"></script>
 
     <!-- Game Logic Script -->
     <script>
@@ -270,6 +276,7 @@
         let visitedCharacters = new Set();
         let successClip = null;
         let errorClip = null;
+        let perfectRun = true;
 
         function playSuccessSound() {
             if (successClip) {
@@ -301,6 +308,7 @@
             currentIdx = 0;
             score = 0;
             streak = 0;
+            perfectRun = true;
             visitedCharacters = new Set();
             document.getElementById('fotoVictoryScreen').classList.add('hidden');
             document.getElementById('fotoModePanel').classList.remove('hidden');
@@ -313,6 +321,14 @@
             if (currentIdx >= shuffledCharacters.length) {
                 showVictory();
                 return;
+            }
+            if (gameMode === 'tournament' && tournamentStarted) {
+                const player = tournamentPlayers[currentPlayerIndex];
+                if (!player || !GameProfile.isAuthenticated(player.profileId)) {
+                    gameActive = false;
+                    showFeedback('Turno recusado: o perfil deste participante não está autenticado.', 'warning');
+                    return;
+                }
             }
 
             const char = shuffledCharacters[currentIdx];
@@ -360,16 +376,44 @@
             renderParticipantList();
         }
 
-        function addTournamentPlayer(event) {
+        async function addTournamentPlayer(event) {
             event.preventDefault();
             const input = document.getElementById('participantInput');
-            const name = input.value.trim();
-            if (!name) return;
+            const password = document.getElementById('participantPassword');
+            const addButton = document.getElementById('addTournamentPlayerBtn');
+            const message = document.getElementById('tournamentAuthMessage');
+            addButton.disabled = true;
+            message.textContent = 'Verificando o perfil...';
 
-            tournamentPlayers.push({ name, score: 0, streak: 0 });
-            input.value = '';
-            input.focus();
-            renderParticipantList();
+            try {
+                const profile = await GameProfile.verifyCredentials(input.value.trim(), password.value);
+                if (!profile) {
+                    message.textContent = 'Nick ou senha incorretos. Somente perfis autenticados podem participar.';
+                    return;
+                }
+                if (tournamentPlayers.some(player => player.profileId === profile.id)) {
+                    message.textContent = 'Esse perfil já foi adicionado ao torneio.';
+                    return;
+                }
+
+                tournamentPlayers.push({
+                    name: profile.nickname,
+                    profileId: profile.id,
+                    score: 0,
+                    streak: 0,
+                    perfectRun: true
+                });
+                input.value = '';
+                password.value = '';
+                input.focus();
+                message.textContent = `${profile.nickname} autenticado e adicionado ao torneio.`;
+                renderParticipantList();
+            } catch (error) {
+                console.error('Não foi possível autenticar o participante do torneio:', error);
+                message.textContent = 'Não foi possível verificar o perfil. Tente novamente.';
+            } finally {
+                addButton.disabled = false;
+            }
         }
 
         function removeTournamentPlayer(index) {
@@ -386,13 +430,16 @@
                 item.className = 'flex items-center gap-2 bg-indigo-950/70 border border-indigo-800 rounded-lg px-3 py-1.5 text-sm text-indigo-100';
                 const name = document.createElement('span');
                 name.textContent = player.name;
+                const verified = document.createElement('i');
+                verified.className = 'fa-solid fa-circle-check text-emerald-400';
+                verified.setAttribute('aria-label', 'Perfil autenticado');
                 const removeButton = document.createElement('button');
                 removeButton.type = 'button';
                 removeButton.className = 'text-indigo-400 hover:text-rose-300';
                 removeButton.setAttribute('aria-label', `Remover ${player.name}`);
                 removeButton.innerHTML = '<i class="fa-solid fa-xmark"></i>';
                 removeButton.addEventListener('click', () => removeTournamentPlayer(index));
-                item.append(name, removeButton);
+                item.append(name, verified, removeButton);
                 list.appendChild(item);
             });
 
@@ -405,9 +452,18 @@
         }
 
         function startTournament() {
-            if (tournamentPlayers.length < 2) return;
+            const authMessage = document.getElementById('tournamentAuthMessage');
+            if (tournamentPlayers.length < 2) {
+                authMessage.textContent = 'Autentique pelo menos 2 perfis para iniciar.';
+                return;
+            }
+            if (tournamentPlayers.some(player => !GameProfile.isAuthenticated(player.profileId))) {
+                authMessage.textContent = 'Torneio recusado: todos os participantes precisam estar autenticados.';
+                return;
+            }
 
-            tournamentPlayers = tournamentPlayers.map(player => ({ ...player, score: 0, streak: 0 }));
+            perfectRun = true;
+            tournamentPlayers = tournamentPlayers.map(player => ({ ...player, score: 0, streak: 0, perfectRun: true }));
             currentPlayerIndex = 0;
             currentIdx = 0;
             shuffledCharacters = [...characters].sort(() => Math.random() - 0.5);
@@ -473,6 +529,12 @@
         function handleGuess(e) {
             e.preventDefault();
             if (!gameActive) return;
+            if (gameMode === 'tournament' && tournamentStarted &&
+                !GameProfile.isAuthenticated(tournamentPlayers[currentPlayerIndex].profileId)) {
+                gameActive = false;
+                showFeedback('Palpite recusado: o perfil deste participante não está autenticado.', 'warning');
+                return;
+            }
 
             const inputVal = document.getElementById('guessInput').value.trim();
             if (!inputVal) return;
@@ -495,6 +557,20 @@
                     streak++;
                 }
                 updateScoreBoard();
+                const isTournament = gameMode === 'tournament' && tournamentStarted;
+                const player = isTournament ? tournamentPlayers[currentPlayerIndex] : null;
+                if (isTournament) {
+                    GameAchievements.recordCorrectForProfile(
+                        player.profileId,
+                        'image',
+                        player.streak,
+                        player.score,
+                        true,
+                        attemptsLeft === 4
+                    );
+                } else {
+                    GameAchievements.recordCorrect('image', streak, score, false, attemptsLeft === 4);
+                }
                 
                 // Clear blur completely
                 const imgEl = document.getElementById('characterImage');
@@ -504,6 +580,12 @@
             } else {
                 // Incorrect guess
                 playErrorSound();
+                const isTournament = gameMode === 'tournament' && tournamentStarted;
+                if (isTournament) {
+                    tournamentPlayers[currentPlayerIndex].perfectRun = false;
+                } else {
+                    perfectRun = false;
+                }
                 attemptsLeft--;
                 currentBlur = Math.max(0, currentBlur - 6); // Reduce blur by 6px per error
                 
@@ -553,6 +635,11 @@
             if (!gameActive) return;
             const isTournament = gameMode === 'tournament' && tournamentStarted;
             const player = isTournament ? tournamentPlayers[currentPlayerIndex] : null;
+            if (player) {
+                player.perfectRun = false;
+            } else {
+                perfectRun = false;
+            }
             const currentScore = player ? player.score : score;
             if (currentScore < 50) {
                 showFeedback('Você precisa de pelo menos 50 pontos para pular o personagem.', 'warning');
@@ -681,6 +768,16 @@
             let finalScore = score;
             if (gameMode === 'tournament' && tournamentStarted) {
                 finalScore = tournamentPlayers.reduce((highest, player) => Math.max(highest, player.score), 0);
+                tournamentPlayers.forEach(player => {
+                    GameAchievements.recordCompletedForProfile(
+                        player.profileId,
+                        'image',
+                        player.score,
+                        player.perfectRun
+                    );
+                });
+            } else {
+                GameAchievements.recordCompleted('image', finalScore, perfectRun);
             }
             document.getElementById('fotoVictoryScore').textContent = finalScore;
             document.getElementById('fotoVictoryScreen').classList.remove('hidden');

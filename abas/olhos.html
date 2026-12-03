@@ -127,6 +127,8 @@
         </div>
     </div>
 
+    <script src="../script/profile.js"></script>
+    <script src="../script/achievements.js"></script>
     <script>
         const eyesCharacters = [
             { 
@@ -265,6 +267,7 @@
         let active = true;
         let successClip = null;
         let errorClip = null;
+        let perfectRun = true;
 
         const eyesImage = document.getElementById("eyesImage");
         const statusText = document.getElementById("statusText");
@@ -348,6 +351,7 @@
             currentCharacter = null;
             guessInput.value = "";
             guessInput.disabled = true;
+            GameAchievements.recordCompleted("eyes", score, perfectRun);
             document.getElementById("eyesGameContent").classList.add("hidden");
             document.getElementById("eyesVictoryScore").textContent = score;
             document.getElementById("eyesVictoryScreen").classList.remove("hidden");
@@ -360,6 +364,7 @@
             shuffledCharacters = shuffleCharacters(eyesCharacters);
             score = 0;
             streak = 0;
+            perfectRun = true;
             updateScore();
             document.getElementById("eyesVictoryScreen").classList.add("hidden");
             document.getElementById("eyesGameContent").classList.remove("hidden");
@@ -387,6 +392,7 @@
                 score += attempts * 100;
                 streak++;
                 updateScore();
+                GameAchievements.recordCorrect("eyes", streak, score, false, attempts === 3);
                 feedback.className = "mt-4 p-3 rounded-xl text-center text-sm font-medium border break-words bg-emerald-950/80 border-emerald-700 text-emerald-300";
                 feedback.textContent = `Acertou! ${currentCharacter.name} (${currentCharacter.anime}).`;
                 feedback.classList.remove("hidden");
@@ -396,11 +402,13 @@
 
             playFeedbackSound("error");
             attempts--;
+            perfectRun = false;
             document.getElementById("eyesAttempts").textContent = attempts;
 
             if (attempts === 0) {
                 active = false;
                 streak = 0;
+                perfectRun = false;
                 guessInput.disabled = true;
                 updateScore();
                 feedback.className = "mt-4 p-3 rounded-xl text-center text-sm font-medium border break-words bg-rose-950/80 border-rose-700 text-rose-300";
